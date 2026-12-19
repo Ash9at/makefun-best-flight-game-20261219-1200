@@ -1,0 +1,4 @@
+body{margin:0;background:#0a1622;color:#dff3ff;font-family:system-ui,sans-serif}
+#wrap{max-width:1280px;margin:0 auto;padding:8px}
+#game{width:100%;height:auto;display:block;border-radius:10px;box-shadow:0 8px 40px #000a}
+#help{font-size:15px;line-height:1.5;color:#b9d4e6}

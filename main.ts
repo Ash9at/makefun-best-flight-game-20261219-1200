@@ -1,5 +1,5 @@
 // CLOSING SKY hand-in: copy game/ + screenshots/ to output, write dossier.
-// 36 sorties / 6 aircraft / 36 refits / 24 feats / 9 mechanics, all in
+// 48 sorties / 6 aircraft / 48 refits / 36 feats / 11 mechanics, all in
 // game/src/data.js; flight model + front + graded landings in engine.js;
 // storm-front action, threat map, cockpit and board/hangar in render.js.
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';

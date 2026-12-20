@@ -13,7 +13,7 @@ export function gradeLanding({ sink, speed, centre, wind }) {
   const grade = score >= 92 ? "S" : score >= 80 ? "A" : score >= 64 ? "B" : score >= 45 ? "C" : "F";
   return { score, grade };
 }
-export function newFlight(sortieId = 18, aircraftId = 3) {
+export function newFlight(sortieId = 23, aircraftId = 3) {
   const sortie = SORTIES[sortieId - 1], plane = AIRCRAFT[aircraftId];
   return {
     screen: "fly", sortie, plane, aircraftId,
@@ -41,7 +41,16 @@ export function stepFlight(s, input, dt) {
   if (s.sortie.kind === "COLD-CHAIN") s.cold = Math.max(0, s.cold - dt * 0.55);
   s.clock += dt * 0.9; // front time runs fast: a field an hour, felt in minutes
   s.gust = 7 + Math.sin(s.clock * 1.7) * 5;
-  if (s.speed < p.stall && Math.abs(s.bank) > 18) { s.message = "STALL — wing dropping! Nose down, wings level."; s.alt = Math.max(0, s.alt - dt * 160); }
+  // Lightning near the wall: the closer the field is to closing, the
+  // likelier a strike fries radio/wing. Deterministic on the front clock.
+  const minsLeft = s.sortie.closesIn - (s.clock - 62);
+  s.strike = minsLeft < 30 && Math.sin(s.clock * 12.9898) > 0.995;
+  if (s.strike) {
+    s.damage.radio = Math.min(100, s.damage.radio + 9);
+    s.damage.wing = Math.min(100, s.damage.wing + 5);
+    s.message = "LIGHTNING STRIKE — radio fried, wing scorched!";
+  }
+  else if (s.speed < p.stall && Math.abs(s.bank) > 18) { s.message = "STALL — wing dropping! Nose down, wings level."; s.alt = Math.max(0, s.alt - dt * 160); }
   else if (s.fuel < 12) s.message = "FUEL LOW — divert field lit to the east.";
   else s.message = "";
   if (s.alt <= 2 && s.dist < 0.35) {
@@ -63,14 +72,15 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function selfTest() {
   const out = [];
   const ok = (name, cond) => out.push({ name, pass: !!cond });
-  ok("36 sorties", SORTIES.length === 36);
+  ok("48 sorties", SORTIES.length === 48);
   ok("12 fields", FIELDS.length === 12);
   ok("6 aircraft distinct speed", new Set(AIRCRAFT.map(a => a.speed)).size === 6);
   ok("front closes fields", fieldState(FIELDS[0], 999).state === "CLOSED" && fieldState(FIELDS[11], 0).state === "OPEN");
   ok("S grade exists", gradeLanding({ sink: 0.4, speed: 72, centre: 1, wind: 10 }).grade === "S");
   ok("F grade exists", gradeLanding({ sink: 7, speed: 130, centre: 30, wind: 30 }).grade === "F");
-  const s = newFlight(18, 3); stepFlight(s, { pitch: -0.2 }, 0.5);
+  const s = newFlight(23, 3); stepFlight(s, { pitch: -0.2 }, 0.5);
   ok("flight steps", s.speed > 0 && s.clock > 62);
-  ok("vaccine sortie is 18", SORTIES[17].title.includes("VACCINE"));
+  ok("vaccine sortie is 23", SORTIES[22].title.includes("VACCINE"));
+  ok("4 contract kinds", new Set(SORTIES.map(x => x.kind)).size === 4);
   return out;
 }

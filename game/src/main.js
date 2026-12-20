@@ -1,12 +1,12 @@
 // CLOSING SKY — the front eats a field every hour; you fly mail and
-// rescue ahead of it. 36 sorties, 6 aircraft, 36 refits, 24 feats, 9 mechanics.
+// rescue ahead of it. 48 sorties, 6 aircraft, 48 refits, 36 feats, 11 mechanics.
 import { SORTIES, AIRCRAFT, REFITS, FEATS, MECHANICS, COUNTS } from "./data.js";
 import { newFlight, stepFlight, divert, selfTest } from "./engine.js";
 import { drawFly, drawMap, drawCockpit, drawBoard } from "./render.js";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
-let state = newFlight(18, 3);
-let screen = "fly", selected = 18, last = performance.now();
+let state = newFlight(23, 3);
+let screen = "fly", selected = 23, last = performance.now();
 const keys = {};
 const params = new URLSearchParams(location.search);
 const shot = params.get("shot");
@@ -18,7 +18,7 @@ addEventListener("keydown", e => {
   if (e.key === "c" || e.key === "C") screen = "cockpit";
   if (e.key === "p" || e.key === "P") { state.divertPrompt = false; state.message = "PUSHING — squall landing, full pay."; }
   if (e.key === "v" || e.key === "V") divert(state);
-  if (screen === "board" && e.key === "ArrowDown") selected = Math.min(36, selected + 1);
+  if (screen === "board" && e.key === "ArrowDown") selected = Math.min(48, selected + 1);
   if (screen === "board" && e.key === "ArrowUp") selected = Math.max(1, selected - 1);
   if (e.key >= "1" && e.key <= "6") state = newFlight(selected, Number(e.key) - 1);
   if (e.key === "Enter") { state = newFlight(selected, state.aircraftId); screen = "fly"; }
@@ -30,7 +30,7 @@ canvas.addEventListener("click", e => {
   const x = (e.clientX - r.left) * 1280 / r.width, y = (e.clientY - r.top) * 720 / r.height;
   if (screen === "board") {
     SORTIES.forEach((so, i) => { const col = Math.floor(i / 12), row = i % 12;
-      if (x > 168 + col * 318 && x < 472 + col * 318 && y > 96 + row * 40 && y < 130 + row * 40) selected = so.id; });
+      if (x > 150 + col * 274 && x < 412 + col * 274 && y > 92 + row * 39 && y < 125 + row * 39) selected = so.id; });
     AIRCRAFT.forEach((a, i) => { if (x > 186 + i * 182 && x < 368 + i * 182 && y > 620) state = newFlight(selected, i); });
   } else if (x > 790 && y > 566) { if (y < 640) state.divertPrompt = false; else divert(state); }
 });

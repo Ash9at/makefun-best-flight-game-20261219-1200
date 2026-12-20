@@ -26,16 +26,43 @@ export function drawFrontWall(c, edgeX, t = 0) {
   c.beginPath(); c.moveTo(0, 0); c.lineTo(edgeX + 40, 0);
   for (let y = 0; y <= H; y += 36) c.lineTo(edgeX + Math.sin(y * 0.02 + t) * 34, y);
   c.lineTo(0, H); c.closePath(); c.fill();
-  c.strokeStyle = "rgba(190,220,240,0.5)"; c.lineWidth = 2;
-  for (let i = 0; i < 90; i++) {
-    const x = ((i * 137) % Math.max(60, edgeX)) , y = (i * 89 + t * 40) % H;
-    c.beginPath(); c.moveTo(x, y); c.lineTo(x - 9, y + 30); c.stroke();
+  c.strokeStyle = "rgba(190,220,240,0.55)"; c.lineWidth = 2;
+  for (let i = 0; i < 150; i++) {
+    const x = ((i * 137) % Math.max(60, edgeX + 90)), y = (i * 89 + t * 40) % H;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x - 11, y + 38); c.stroke();
   }
-  // lightning fork in the wall
-  c.strokeStyle = "#ffe98a"; c.lineWidth = 3; c.beginPath();
-  let lx = edgeX - 120, ly = 60; c.moveTo(lx, ly);
-  for (let i = 0; i < 6; i++) { lx += (i % 2 ? -26 : 18); ly += 52; c.lineTo(lx, ly); }
-  c.stroke();
+  // churning cloud puffs chewing along the edge of the wall
+  for (let i = 0; i < 16; i++) {
+    const y = i * 48 + Math.sin(i * 2.3 + t) * 10;
+    const x = edgeX + Math.sin(y * 0.02 + t) * 34 - 18;
+    const r = 34 + (i % 4) * 13;
+    const pg = c.createRadialGradient(x, y, 4, x, y, r);
+    pg.addColorStop(0, "rgba(24,36,56,0.95)"); pg.addColorStop(1, "rgba(24,36,56,0)");
+    c.fillStyle = pg; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  }
+  // two lightning forks, one deep in the wall, one at its lip
+  const bolt = (bx, by, len, wdt) => {
+    c.strokeStyle = "rgba(255,233,138,0.35)"; c.lineWidth = wdt + 6; c.beginPath();
+    let x = bx, y = by; c.moveTo(x, y);
+    const pts = [[x, y]];
+    for (let i = 0; i < len; i++) { x += (i % 2 ? -30 : 20); y += 54; pts.push([x, y]); c.lineTo(x, y); }
+    c.stroke();
+    c.strokeStyle = "#fff3b0"; c.lineWidth = wdt; c.beginPath();
+    pts.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.stroke();
+    // fork branch
+    c.lineWidth = 2; c.beginPath(); c.moveTo(pts[2][0], pts[2][1]);
+    c.lineTo(pts[2][0] + 52, pts[2][1] + 66); c.lineTo(pts[2][0] + 40, pts[2][1] + 118); c.stroke();
+  };
+  bolt(edgeX - 130, 40, 7, 3.5);
+  bolt(edgeX - 30, 150, 5, 2.5);
+}
+// Rain over the whole frame: you are flying in the squall, not watching it.
+function rainSheet(c, t = 0, n = 130) {
+  c.strokeStyle = "rgba(200,230,250,0.34)"; c.lineWidth = 2;
+  for (let i = 0; i < n; i++) {
+    const x = (i * 173 + t * 260) % (W + 120) - 60, y = (i * 97 + t * 520) % H;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x - 14, y + 44); c.stroke();
+  }
 }
 function islands(c, horizon = 405) {
   const cols = ["#2f7d5b", "#3b9168", "#276e52", "#478f5f"];
@@ -97,15 +124,32 @@ function hud(c, s) {
 }
 export function drawFly(c, s, t = 0) {
   sky(c); islands(c);
+  // lighthouse on the closing field, beam sweeping the squall
+  c.save(); c.translate(955, 400);
+  const beam = c.createLinearGradient(0, 0, -420, -120);
+  beam.addColorStop(0, "rgba(255,240,170,0.55)"); beam.addColorStop(1, "rgba(255,240,170,0)");
+  c.fillStyle = beam; c.beginPath(); c.moveTo(0, -58); c.lineTo(-430, -150); c.lineTo(-430, -30); c.closePath(); c.fill();
+  c.fillStyle = "#e8e2d4"; c.fillRect(-9, -58, 18, 62);
+  c.fillStyle = "#c93a2a"; c.fillRect(-9, -44, 18, 12); c.fillRect(-9, -20, 18, 12);
+  c.fillStyle = "#ffe98a"; c.beginPath(); c.arc(0, -62, 8, 0, 7); c.fill();
+  c.restore();
   runwayAhead(c, 815, 452, 1.15);
   drawFrontWall(c, 430, t);
   text(c, "STORM FRONT →", 70, 150, 30, "#ffdf6b");
   text(c, "eats a field every hour", 70, 184, 20, "#cfe6ff");
-  // closing field marker over runway
-  rr(c, 690, 300, 330, 64, 10, "rgba(120,20,10,0.88)", "#ffb3a0");
-  text(c, `⚠ ${s.sortie.field.toUpperCase()} CLOSING`, 855, 328, 24, "#fff", "center");
-  text(c, `FIELD 6/12 · closes in ${Math.max(0, Math.round(25 - (s.clock - 62)))} min · runway ${s.sortie.runway}m`, 855, 354, 18, "#ffe2d9", "center", 600);
+  text(c, "5 fields already eaten", 70, 212, 18, "#ff9a8a", "left", 600);
+  // closing field marker over runway, countdown huge
+  const left = Math.max(0, 25 - (s.clock - 62));
+  rr(c, 660, 272, 400, 92, 10, "rgba(120,20,10,0.92)", "#ffb3a0");
+  text(c, `⚠ ${s.sortie.field.toUpperCase()} CLOSING`, 860, 304, 26, "#fff", "center");
+  text(c, `${String(Math.floor(left)).padStart(2, "0")}:${String(Math.round((left % 1) * 60)).padStart(2, "0")} TO CLOSURE · FIELD 6/12 · ${s.sortie.runway}m`, 860, 340, 21, "#ffe2d9", "center");
+  // smoke trail: the wing is already scorched
+  for (let i = 0; i < 9; i++) {
+    c.fillStyle = `rgba(40,40,46,${0.34 - i * 0.032})`;
+    c.beginPath(); c.arc(575 - i * 36, 512 + i * 7 + Math.sin(i * 1.7) * 7, 12 + i * 4.5, 0, 7); c.fill();
+  }
   drawAircraft(c, 640, 520, 1.25, s.bank);
+  rainSheet(c, t);
   hud(c, s);
   // title + contract
   rr(c, 18, 590, 620, 112, 12, "rgba(8,18,30,0.85)", "rgba(255,217,77,0.7)");
@@ -135,8 +179,18 @@ export function drawMap(c, s) {
   for (let i = 0; i < 26; i++) { c.strokeStyle = "rgba(120,200,230,0.14)"; c.beginPath();
     c.moveTo(0, i * 30); c.bezierCurveTo(400, i * 30 + 18, 880, i * 30 - 18, W, i * 30); c.stroke(); }
   drawFrontWall(c, 330, 2);
+  // teeth along the front line: it is eating, not passing
+  c.fillStyle = "rgba(255,90,60,0.85)";
+  for (let y = 110; y < H - 40; y += 46) {
+    const x = 330 + Math.sin(y * 0.02 + 2) * 34;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + 34, y + 18); c.lineTo(x, y + 36); c.closePath(); c.fill();
+  }
+  text(c, "EATEN", 150, 330, 34, "#ff5a3c", "center");
+  text(c, "no field behind", 150, 360, 17, "#ffb3a0", "center", 600);
+  text(c, "the wall answers", 150, 382, 17, "#ffb3a0", "center", 600);
+  rainSheet(c, 1.5, 70);
   text(c, "THE FRONT IS THE MAP", 640, 52, 40, "#ffd94d", "center");
-  text(c, "12 fields · each closes on its countdown · fly mail & rescue ahead of it", 640, 86, 20, "#cfe6ff", "center", 600);
+  text(c, "12 fields · each closes on its countdown · fly mail, rescue, vaccine & lamp oil ahead of it", 640, 86, 20, "#cfe6ff", "center", 600);
   FIELDS.forEach((f, i) => {
     const st = fieldState(f, s.clock);
     const col = st.state === "CLOSED" ? "#5a6672" : st.state === "CLOSING" ? "#ff5a3c" : "#37d67a";
@@ -170,14 +224,18 @@ export function drawCockpit(c, s) {
   c.strokeStyle = "#3c5a70"; c.lineWidth = 10;
   c.beginPath(); c.moveTo(0, 430); c.quadraticCurveTo(640, 330, 1280, 430); c.stroke();
   c.beginPath(); c.moveTo(210, 720); c.lineTo(330, 392); c.moveTo(1070, 720); c.lineTo(950, 392); c.stroke();
+  rainSheet(c, 3, 90);
   text(c, "LANTERN ISLE CLOSING — 14 MIN", 640, 140, 30, "#ffdf6b", "center");
+  // MASTER CAUTION banner: wing + radio already hurt
+  rr(c, 470, 252, 340, 46, 9, "#c93a2a", "#ffd94d");
+  text(c, "⚠ MASTER CAUTION", 640, 284, 27, "#fff", "center");
   hud(c, s);
   gauge(c, 300, 560, 78, "ALT ft", s.alt, 3000, "#7dff9a");
   gauge(c, 500, 560, 78, "SPD kt", s.speed, 200, "#ffd94d");
   gauge(c, 700, 560, 78, "FUEL %", s.fuel, 100, "#ff9a5a");
   gauge(c, 900, 560, 78, "WIND kt", s.wind + s.gust, 45, "#9fd8ff");
   // warning lights + damage
-  const warn = [["GEAR", "#ffb020"], ["RADIO", "#ff5a3c"], ["TANKS", "#ffb020"], ["WING", "#ff5a3c"], ["ICE", "#9fd8ff"], ["STALL", "#3a4a58"]];
+  const warn = [["GEAR", "#ffb020"], ["RADIO ✕", "#ff5a3c"], ["TANKS", "#ffb020"], ["WING ✕", "#ff5a3c"], ["ICE MELTING", "#9fd8ff"], ["STALL", "#ffb020"]];
   warn.forEach(([w, col], i) => { rr(c, 1020, 452 + i * 42, 150, 34, 7, col);
     text(c, "⚠ " + w, 1095, 476 + i * 42, 19, "#141414", "center"); });
   rr(c, 40, 452, 170, 238, 10, "rgba(255,255,255,0.07)", "#3c5a70");
@@ -196,17 +254,17 @@ export function drawCockpit(c, s) {
 export function drawBoard(c, s) {
   c.fillStyle = "#0e1c2a"; c.fillRect(0, 0, W, H);
   drawFrontWall(c, 120, 1);
-  text(c, "CLOSING SKY — 36 SORTIES · 6 AIRCRAFT · 36 REFITS · 24 FEATS · 9 MECHANICS", 700, 44, 27, "#ffd94d", "center");
-  text(c, "12 fields × MAIL / RESCUE / COLD-CHAIN — pick one before its sky shuts  [↑↓ + Enter]", 700, 74, 18, "#cfe6ff", "center", 600);
-  // 36-sortie board: 3 columns of 12, countable
+  text(c, "CLOSING SKY — 48 SORTIES · 6 AIRCRAFT · 48 REFITS · 36 FEATS · 11 MECHANICS", 700, 44, 27, "#ffd94d", "center");
+  text(c, "12 fields × MAIL / RESCUE / COLD-CHAIN / BEACON — pick one before its sky shuts  [↑↓ + Enter]", 700, 74, 18, "#cfe6ff", "center", 600);
+  // 48-sortie board: 4 columns of 12, countable
   SORTIES.forEach((so, i) => {
     const col = Math.floor(i / 12), row = i % 12;
-    const x = 168 + col * 318, y = 96 + row * 40;
-    const hot = so.id === 18;
-    rr(c, x, y, 304, 34, 7, hot ? "#7a2a10" : "rgba(255,255,255,0.07)", hot ? "#ffd94d" : "rgba(140,200,255,0.25)");
-    text(c, `${so.id}. ${so.kind} ${so.field}`, x + 8, y + 17, 13.5, hot ? "#ffe9a8" : "#fff");
-    text(c, `${so.closesIn}m · $${so.pay}`, x + 296, y + 17, 14, "#9fd8ff", "right", 600);
-    text(c, so.weather, x + 10, y + 31, 12, "#9db8cc", "left", 600);
+    const x = 150 + col * 274, y = 92 + row * 39;
+    const hot = so.id === 23;
+    rr(c, x, y, 262, 33, 7, hot ? "#7a2a10" : "rgba(255,255,255,0.07)", hot ? "#ffd94d" : "rgba(140,200,255,0.25)");
+    text(c, `${so.id}. ${so.kind.replace("COLD-CHAIN", "COLD")} ${so.field}`, x + 8, y + 16, 12.5, hot ? "#ffe9a8" : "#fff");
+    text(c, `${so.closesIn}m · $${so.pay}`, x + 254, y + 16, 13.5, "#9fd8ff", "right", 600);
+    text(c, so.weather, x + 10, y + 29, 11.5, "#9db8cc", "left", 600);
   });
   // hangar strip: 6 aircraft + refits summary, countable
   rr(c, 168, 586, 1096, 118, 12, "rgba(255,255,255,0.06)", "rgba(255,217,77,0.6)");
@@ -217,7 +275,7 @@ export function drawBoard(c, s) {
     text(c, a.name, x + 72, 694, 13, "#fff", "center");
     text(c, `${a.speed}kt · stall ${a.stall}`, x + 72, 710, 12, "#9fd8ff", "center", 600);
   });
-  text(c, `REFITS ${COUNTS.refits}: Storm Glass · Long Tanks · Barn-Door Flaps · Armored Belly · Ice Box · Beacon — Mk.1-6 each`, 700, 578, 15, "#cfe6ff", "center", 600);
+  text(c, `REFITS ${COUNTS.refits}: Storm Glass · Long Tanks · Flaps · Armored Belly · Ice Box · Beacon · Lightning Braid · Swell Skids — Mk.1-6 each`, 700, 578, 15, "#cfe6ff", "center", 600);
 }
 export function drawTitle(c, s) { drawFly(c, s, 0); }
 export { FEATS, MECHANICS };

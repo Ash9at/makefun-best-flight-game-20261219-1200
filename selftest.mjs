@@ -2,15 +2,15 @@ import { SORTIES, FIELDS, AIRCRAFT, REFITS, FEATS, MECHANICS, COUNTS } from './g
 import { selfTest, gradeLanding, fieldState } from './game/src/engine.js';
 let fail = 0;
 const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fail++; };
-ok('36 sorties = 12 fields x 3 kinds', SORTIES.length === 36 && FIELDS.length === 12);
-ok('sortie titles unique-ish', new Set(SORTIES.map(s => s.field + s.kind)).size === 36);
+ok('48 sorties = 12 fields x 4 kinds', SORTIES.length === 48 && FIELDS.length === 12);
+ok('sortie field+kind unique', new Set(SORTIES.map(s => s.field + s.kind)).size === 48);
 ok('6 aircraft distinct handling', AIRCRAFT.length === 6 && new Set(AIRCRAFT.map(a => a.speed + '/' + a.stall)).size === 6);
-ok('36 refits, 6 systems x 6 grades', REFITS.length === 36 && new Set(REFITS.map(r => r.system)).size === 6);
+ok('48 refits, 8 systems x 6 grades', REFITS.length === 48 && new Set(REFITS.map(r => r.system)).size === 8);
 ok('every refit changes a stat', REFITS.every(r => r.stat && r.amount > 0 && r.effect.length > 8));
-ok('24 feats with needs', FEATS.length === 24 && FEATS.every(f => f.need.length > 5));
-ok('9 mechanics', MECHANICS.length === 9);
-ok('counts object matches', COUNTS.sorties === 36 && COUNTS.refits === 36 && COUNTS.feats === 24);
-ok('vaccine run named', SORTIES.some(s => s.title.includes('VACCINE RUN')));
+ok('36 feats with needs', FEATS.length === 36 && FEATS.every(f => f.need.length > 5));
+ok('11 mechanics', MECHANICS.length === 11);
+ok('counts object matches', COUNTS.sorties === 48 && COUNTS.refits === 48 && COUNTS.feats === 36 && COUNTS.mechanics === 11);
+ok('vaccine run is sortie 23', SORTIES[22].title.includes('VACCINE RUN'));
 ok('front closes in order', FIELDS.every((f, i) => i === 0 || f.closeAt > FIELDS[i - 1].closeAt));
 ok('grades S..F reachable', gradeLanding({ sink: 0, speed: 70, centre: 0, wind: 5 }).grade === 'S'
   && gradeLanding({ sink: 9, speed: 140, centre: 35, wind: 35 }).grade === 'F');

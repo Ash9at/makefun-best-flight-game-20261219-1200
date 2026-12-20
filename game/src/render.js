@@ -150,6 +150,10 @@ export function drawFly(c, s, t = 0) {
   }
   drawAircraft(c, 640, 520, 1.25, s.bank);
   rainSheet(c, t);
+  // danger vignette: the sky is closing in from the edges too
+  const vg = c.createRadialGradient(640, 360, 420, 640, 360, 860);
+  vg.addColorStop(0, "rgba(160,20,10,0)"); vg.addColorStop(1, "rgba(160,20,10,0.34)");
+  c.fillStyle = vg; c.fillRect(0, 0, W, H);
   hud(c, s);
   // title + contract
   rr(c, 18, 590, 620, 112, 12, "rgba(8,18,30,0.85)", "rgba(255,217,77,0.7)");
